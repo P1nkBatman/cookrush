@@ -445,6 +445,50 @@
   #olInv .ol-txt { line-height: 1.2; }
   #olInv .fr-btn { flex: none; }
   .fr-btn.fr-play { background: #5fd35a; }
+  /* v8.10l tutorial */
+  body.coop-host .tut-play, body.coop-guest .tut-play { display: none !important; }
+  #tutNote, #tutArrow, #tutJoy, #tutCall, #tutDone { display: none; }
+  body.tut-on #tutNote.on, body.tut-on #tutArrow.on, body.tut-on #tutJoy.on, body.tut-on #tutCall.on { display: block; }
+  body.tut-on #tutDone.on { display: flex; }
+  #tutNote { position: fixed; left: 50%; top: calc(var(--sa-t, 0px) + 14px); transform: translateX(-50%); z-index: 8; pointer-events: none;
+             width: max-content; max-width: min(430px, calc(100vw - 340px)); background: #fff; color: var(--ink); border: 3px solid var(--ink);
+             border-radius: 16px; box-shadow: 0 5px 0 var(--ink); padding: 10px 16px 10px 16px; font-family: inherit; text-align: center; }
+  #tutNote.pop { animation: tutPop .35s ease-out; }
+  @keyframes tutPop { 0% { transform: translateX(-50%) scale(.86); } 60% { transform: translateX(-50%) scale(1.04); } 100% { transform: translateX(-50%) scale(1); } }
+  #tutNote .tut-tag { position: absolute; top: -13px; left: 14px; background: #e5412d; color: #fff; border: 2.5px solid var(--ink); border-radius: 9px;
+             font-size: 12px; font-weight: 800; padding: 1px 8px; letter-spacing: .04em; text-transform: uppercase; }
+  #tutNote .tut-txt { font-size: 18px; font-weight: 700; line-height: 1.25; }
+  #tutNote .tut-txt b { color: #d9480f; }
+  #tutNote .tut-sub { font-size: 13.5px; color: #5d6270; margin-top: 3px; }
+  #tutNote .tut-skip { pointer-events: auto; position: absolute; top: -13px; right: 12px; background: #fff; color: #5d6270; border: 2px solid #b9b3c9;
+             border-radius: 9px; font-size: 12px; font-weight: 700; padding: 1px 9px; cursor: pointer; }
+  #tutArrow { position: fixed; z-index: 8; width: 0; height: 0; pointer-events: none; }
+  #tutArrow::before { content: ''; position: absolute; left: -17px; bottom: 0; width: 34px; height: 40px; background: #ffd23a;
+             clip-path: polygon(30% 0, 70% 0, 70% 50%, 100% 50%, 50% 100%, 0 50%, 30% 50%);
+             filter: drop-shadow(0 0 0 #15171c) drop-shadow(2px 3px 0 #15171c); animation: tutBob .8s ease-in-out infinite; }
+  @keyframes tutBob { 0%, 100% { transform: translateY(-8px); } 50% { transform: translateY(0); } }
+  #tutJoy { position: fixed; z-index: 7; width: 0; height: 0; pointer-events: none; }
+  #tutJoy::before { content: ''; position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; border-radius: 50%;
+             border: 5px solid #e5412d; box-sizing: border-box; animation: tutRing 1.2s ease-out infinite; }
+  #tutJoy::after { content: ''; position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%;
+             background: #e5412d; border: 3px solid #fff; box-sizing: border-box; animation: tutDrag 1.8s ease-in-out infinite; }
+  @keyframes tutRing { 0% { transform: scale(.85); opacity: 1; } 100% { transform: scale(1.15); opacity: .35; } }
+  @keyframes tutDrag { 0%, 15% { transform: translate(0, 0); } 45%, 60% { transform: translate(38px, -20px); } 90%, 100% { transform: translate(0, 0); } }
+  #tutCall { position: fixed; z-index: 7; pointer-events: none; background: #fff7d6; color: var(--ink);
+             border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 4px 0 var(--ink); padding: 7px 12px; font-size: 14px; font-weight: 600; max-width: 260px; }
+  #tutCall::before { content: ''; position: absolute; top: -11px; left: 30px; width: 16px; height: 16px; background: #fff7d6;
+             border-left: 3px solid var(--ink); border-top: 3px solid var(--ink); transform: translateX(-50%) rotate(45deg); }
+  #tutDone { position: fixed; inset: 0; z-index: 8; align-items: center; justify-content: center; background: rgba(21, 23, 28, .45); }
+  .tut-done-card { background: #fff; color: var(--ink); border: 3px solid var(--ink); border-radius: 20px; box-shadow: 0 6px 0 var(--ink);
+             padding: 22px 26px 18px; max-width: min(440px, calc(100vw - 40px)); text-align: center; animation: tutPop2 .45s ease-out; }
+  @keyframes tutPop2 { 0% { transform: scale(.7); opacity: 0; } 70% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(1); } }
+  .tut-done-card .tut-badge { display: inline-block; background: #5fd35a; border: 2.5px solid var(--ink); border-radius: 10px; padding: 2px 12px; font-weight: 800; font-size: 14px; }
+  .tut-done-card h3 { margin: 10px 0 8px; font-size: 24px; }
+  .tut-done-card ul { text-align: left; margin: 0 0 14px; padding-left: 20px; font-size: 15px; line-height: 1.45; }
+  .tut-done-card .menu-btn { width: 100%; }
+  .aBtn.tut-glow { animation: tutGlow 1s ease-in-out infinite; }
+  @keyframes tutGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 210, 58, 0); } 50% { box-shadow: 0 0 0 9px rgba(255, 210, 58, .95); } }
+  @media (max-height: 420px) { #tutNote { top: calc(var(--sa-t, 0px) + 12px); } #tutNote .tut-txt { font-size: 16px; } #tutNote .tut-sub { font-size: 12.5px; } }
   /* v8.10b: order tickets in a row along the top */
   body #orderPanel { flex-direction: row; flex-wrap: nowrap; align-items: flex-start; gap: 5px;
     max-width: calc(100% - 190px - var(--sa-l) - var(--sa-r)); }
@@ -1120,6 +1164,7 @@
           <li>Carry the plate to the serve counter.</li>
         </ol>
         <p class="keys">Keyboard: WASD or arrows to move, E pick up, F place, Q throw, P pause.</p>
+        <button class="menu-btn tut-play" onclick="tutStart()">Play the tutorial</button>
         <button class="menu-btn plain" onclick="showPage('pgMain')">Done</button>
       </div>
 
@@ -5227,7 +5272,7 @@ function glbInlineImages(buf) {
 })();
 
 // Place an extra model standing on the floor (its origin is its centre), tracked for map clearing.
-var BOARD_SPOTS = { kitchen: [8.25, 4.3, 1.45, 0, 1], beach: [-11.9, 3.0, 1.45, 0.3, 0], spooky: [-5.5, 8.6, 1.45, 0.3, 1], harbor: [4.5, 8.6, 1.45, -0.3, 1] };   // x, z, height, turn, blocks walking
+var BOARD_SPOTS = { kitchen: [8.25, 4.3, 1.45, 0, 1], beach: [-11.9, 3.0, 1.45, 0.3, 0], spooky: [-5.5, 8.6, 1.45, 0.3, 1], harbor: [4.5, 8.6, 1.45, -0.3, 1], tutorial: [-8.4, 8.4, 1.45, 0.8, 1] };   // x, z, height, turn, blocks walking
 function hfAtY(name, x, y, z, h, rotY) {
   var src = HFMODELS[name];
   if (!src) return null;
@@ -5687,6 +5732,25 @@ var MAPS = {
       { id:'desk2',   type:'desk',       x: 1.50, z: 2.00, rot:0,                  label:'Prep desk',     col:0x1e1208 },
       { id:'serve',   type:'serve',      x: 6.00, z:-8.00, rot:3,                  label:'Serve counter', col:0x2e4a00 }
     ]
+  },
+  tutorial: {
+    name: 'Tutorial',
+    spawn: { x:-7.4, z:-6.2 },
+    shop:  { x:60, z:60, rot:0 },          // no shop in the tutorial (far outside the room)
+    wet:   [],
+    theme: { bg:0x8fcf6a, fogNear:42, fogFar:95, hemiSky:0xf2f0e6, hemiGround:0x4a5450, hemi:0.36,
+             amb:0.28, sunCol:0xffedd0, sun:0.70, fill:0.18, fill2:0.10, exposure:0.90, serveGlow:0.55 },
+    stations: [
+      { id:'beef',    type:'ingredient', x: 0.00, z:-8.30, rot:0,  item:'Beef',    emoji:'🥩', label:'Beef crate',    col:0xdde8ee },
+      { id:'pasta',   type:'ingredient', x: 2.20, z:-8.30, rot:0,  item:'Pasta',   emoji:'🍝', label:'Pasta crate',   col:0xc8752a },
+      { id:'lettuce', type:'ingredient', x: 0.00, z:-4.15, rot:2,  item:'Lettuce', emoji:'🥬', label:'Lettuce crate', col:0xc8752a },
+      { id:'tomato',  type:'ingredient', x: 2.20, z:-4.15, rot:2,  item:'Tomato',  emoji:'🍅', label:'Tomato crate',  col:0xc8752a },
+      { id:'grill',   type:'grill',      x: 7.40, z: 1.95, rot:2,                  label:'Grill',         col:0x1a1010, t:4 },
+      { id:'plate',   type:'plate',      x: 3.60, z: 1.95, rot:2,                  label:'Plates',        col:0x1a1a2e },
+      { id:'desk',    type:'desk',       x: 0.00, z: 0.00, rot:0,                  label:'Prep desk',     col:0x1e1208 },
+      { id:'bun',     type:'ingredient', x:-3.80, z:-1.95, rot:0,  item:'Bun',     emoji:'🍞', label:'Bun crate',     col:0x1a2a1a },
+      { id:'serve',   type:'serve',      x: 7.60, z: 6.20, rot:3,                  label:'Serve counter', col:0x2e4a00 }
+    ]
   }
 };
 var curMap = 'kitchen';
@@ -5903,6 +5967,7 @@ function buildMap() {
   if (!SPOOKY) SPK = null;
   var HARBOR = curMap === 'harbor';
   if (!HARBOR) HBR = null;
+  var TUTM = curMap === 'tutorial';   // v8.10l tutorial: kitchen floor and walls, own furniture
   STATION_DEFS = MAP.stations;
   applyTheme(MAP.theme);
 
@@ -6116,7 +6181,7 @@ function buildMap() {
   }
 
   // ── Filler cabinet between the two grills (with condiments) ──
-  if (K && !BEACH && !SPOOKY && !HARBOR) {
+  if (K && !BEACH && !SPOOKY && !HARBOR && !TUTM) {
     kayAt('kitchencounter_straight_A', -1.5, 0, 7.5, 2, [0.5, 1, 1]);
     kayAt('ketchup', -1.68, 1.0, 7.45, 0, 0.9);
     kayAt('mustard', -1.32, 1.0, 7.55, 0, 0.9);
@@ -6164,7 +6229,7 @@ function buildMap() {
   colliders.push({ x: 9.2, z:0,    hw:0.3, hd:10  });
 
   // ── Set dressing ──────────────────────────────
-  if (K && !BEACH && !SPOOKY && !HARBOR) {
+  if (K && !BEACH && !SPOOKY && !HARBOR && !TUTM) {
     buildKitchenDecor();
     buildRestaurant();   // v8.9d dining room + people outside the kitchen
 
@@ -6204,7 +6269,7 @@ function buildMap() {
   }
 
   // Potted plants (decor with small colliders)
-  var plantSpots = (SPOOKY || HARBOR) ? [] : BEACH
+  var plantSpots = (SPOOKY || HARBOR || TUTM) ? [] : BEACH
     ? [ [ 8.8, 8.8, 1.5, 0.4], [-8.8, -8.8, 1.6, 2.1] ]
     : [ [ 8.6, -4.5, 1.5, 0.4], [ 8.6, 1.5, 1.35, 2.3], [-5.75, -8.85, 1.5, 1.2] ];
   for (var pli = 0; pli < plantSpots.length; pli++) {
@@ -6225,6 +6290,7 @@ function buildMap() {
   }
   grillGlowA.intensity = 0; grillGlowB.intensity = 0;
 
+  if (TUTM) buildTutorialEnv(K);
   addStationBlobs();
   if (!BEACH) { seaWaves = []; palmCrowns = []; }
   window._kayBuilt = K;
@@ -8452,7 +8518,7 @@ function tryServe(p) {
       var rw = DIFFICULTY[curDiff].reward;
       score += rw;
       updateScore();
-      progServe(o, rw);
+      if (!TUT.on) progServe(o, rw);   // the tutorial burger gives no stars
       showFloat('+' + rw + ' ⭐ ' + o.name + '!', '#ffd600', W/2, H*0.4);
       spawnParticles(new THREE.Vector3(player.position.x, player.position.y+1.5, player.position.z), 0xffd600, 22);
       serveBurst(player.position.x, player.position.z);
@@ -8776,6 +8842,7 @@ function quitGame() {
   nearHUD.style.display = 'none';
   jx = 0; jy = 0;
   clearRound();
+  if (TUT.on) tutEnd();
   showPage(NET.role === 'guest' ? 'pgLobby' : 'pgMain');
   if (typeof lobbyRender === 'function') lobbyRender();
 }
@@ -9919,6 +9986,308 @@ function olInviteUI() {
 }
 setInterval(function() { if (OL.raw.length) olInvites(OL.raw); else if (OL.inbox.length) { OL.inbox = []; olInviteUI(); } }, 1000);   // expires old invites, shows the card again back in the menu
 
+// ══════════════════════════════════════════
+//  v8.10l TUTORIAL MAP (Karen's sketch: hallway, joystick note, crate alcove, "how to pick up", next thing to teach)
+//  The kitchen room is split by low walls into three hallways (an S path):
+//    Hallway 1: spawn by the door -> "move the joystick" -> crate alcove (Beef + Pasta / Lettuce + Tomato) -> pick up beef
+//    Hallway 2: grill, plates, prep desk, bun crate -> cook and build the first burger (state-driven hints)
+//    Hallway 3: serve counter -> serve the ticket -> "You're ready!"
+//  Barrier arms lift when a lesson is done. Same stations, same buttons, same rules as a real round: no timer, no stars.
+//  Shown automatically the first time a new player presses Play (with Skip); always in How to play.
+// ══════════════════════════════════════════
+var TUT = { on: false, prevMap: 'kitchen', prevDiff: 'medium', phase: '', moved: 0, lx: 0, lz: 0, orderMade: false, done: false,
+            gates: [], ring: null, chev: [], hint: '', key: '', btn: '', tgt: null, callT: 0, cookSeen: false };
+var TUT_KEY = 'cookrush_tut_done';
+var TUT_SPOT = { x: -3.2, z: -6.2 };          // "walk here" ring in hallway 1
+function tutSeen() { try { return localStorage.getItem(TUT_KEY) === '1'; } catch (e) { return false; } }
+function tutMark() { try { localStorage.setItem(TUT_KEY, '1'); } catch (e) {} }
+function tutTouch() { return ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0; }
+// a brand-new player's first Play starts the tutorial
+function tutAuto() { return NET.role === 'solo' && !tutSeen() && !(PROG && PROG.served > 0); }
+function tutStart() {
+  if (gameState !== 'menu' || NET.role !== 'solo' || TUT.on) return;
+  TUT.on = true; TUT.prevMap = curMap === 'tutorial' ? 'kitchen' : curMap; TUT.prevDiff = curDiff;
+  curMap = 'tutorial'; curDiff = 'easy';
+  startGame();
+}
+function tutStn(id) { for (var i = 0; i < stations.length; i++) if (stations[i].id === id) return stations[i]; return null; }
+
+// ── the hallways (called by buildMap for the tutorial map) ──
+function buildTutorialEnv(K) {
+  TUT.gates = []; TUT.chev = []; TUT.ring = null;
+  var LOW = [1, 0.30, 1];
+  // low walls between the hallways (same KayKit wall as the kitchen's near walls)
+  [-8, -4, 0].forEach(function(x) { if (!kayAt('wall', x, 0, -3, 0, LOW)) tutBox(x, -3, 4, 1.2, 0.3); });
+  [0, 4, 8].forEach(function(x) { if (!kayAt('wall', x, 0, 3, 0, LOW)) tutBox(x, 3, 4, 1.2, 0.3); });
+  kayAt('pillar_B', 2, 0, -3, 0, LOW); kayAt('pillar_B', -2, 0, 3, 0, LOW);
+  colliders.push({ x: -4, z: -3, hw: 6.1, hd: 0.3 });
+  colliders.push({ x: 4, z: 3, hw: 6.1, hd: 0.3 });
+  // barrier arms across the two turns
+  TUT.gates.push(tutGate(2.25, -3, 9.1));     // hallway 1 -> 2: opens when you hold the beef
+  TUT.gates.push(tutGate(-2.25, 3, -9.1));    // hallway 2 -> 3: opens when the burger is on your plate
+  // a little dining corner by the serve counter, a plant and the menu board
+  if (K) {
+    kayAt('table_round_A_small_decorated', 2.6, 0, 8.1, 0, 1); kayAt('chair_A', 1.4, 0, 8.1, 1, 1); kayAt('chair_stool', 3.8, 0, 8.1, 0, 1);
+    colliders.push({ x: 2.6, z: 8.1, hw: 0.85, hd: 0.85 }); colliders.push({ x: 1.4, z: 8.1, hw: 0.4, hd: 0.4 }); colliders.push({ x: 3.8, z: 8.1, hw: 0.4, hd: 0.4 });
+  }
+  if (hfAt('plant', 8.5, -8.5, 1.5, 0.4)) colliders.push({ x: 8.5, z: -8.5, hw: 0.42, hd: 0.42 });
+  if (hfAt('plant', -8.5, 1.9, 1.4, 2.0)) colliders.push({ x: -8.5, z: 1.9, hw: 0.42, hd: 0.42 });
+  // arrows painted on the floor along the path
+  var path = [[-6.6, -6.2], [5.6, -6.2], [5.6, 0], [-5.6, 0], [-5.6, 6.1], [6.4, 6.1]];
+  for (var p = 0; p < path.length - 1; p++) {
+    var a = path[p], b = path[p + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.sqrt(dx * dx + dz * dz), n = Math.floor(L / 2.4);
+    for (var k = 1; k <= n; k++) {
+      var t = (k - 0.3) / n;
+      TUT.chev.push(tutChevron(a[0] + dx * t, a[1] + dz * t, Math.atan2(-dx, -dz)));
+    }
+  }
+  // glowing "go here" ring
+  var ring = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.2, 40), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.85, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; ring.renderOrder = 2;
+  scene.add(ring); mapObjs.push(ring); TUT.ring = ring;
+}
+function tutBox(x, z, w, h, d) {
+  var m = mesh(box(w, h, d), mat(0xe8dcc4)); m.position.set(x, h / 2, z); m.castShadow = true; m.receiveShadow = true;
+  scene.add(m); mapObjs.push(m); return m;
+}
+var TUT_TEX = {};
+function tutTex(kind) {
+  if (TUT_TEX[kind]) return TUT_TEX[kind];
+  var c = document.createElement('canvas'); c.width = 128; c.height = kind === 'stripe' ? 16 : 128;
+  var g = c.getContext('2d');
+  if (kind === 'stripe') {
+    for (var i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#15171c' : '#ffcc22'; g.beginPath(); g.moveTo(i * 16, 0); g.lineTo(i * 16 + 16, 0); g.lineTo(i * 16 + 8, 16); g.lineTo(i * 16 - 8, 16); g.fill(); }
+  } else {
+    g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 20; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(24, 96); g.lineTo(64, 40); g.lineTo(104, 96); g.stroke();
+  }
+  var tx = new THREE.CanvasTexture(c);
+  if (kind === 'stripe') { tx.wrapS = THREE.RepeatWrapping; }
+  tx.userData = { kay: true };
+  TUT_TEX[kind] = tx;
+  return tx;
+}
+function tutChevron(x, z, rotY) {
+  var g = new THREE.Group();
+  var m = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), new THREE.MeshBasicMaterial({ map: tutTex('chev'), transparent: true, opacity: 0.55, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.05; m.renderOrder = 1; g.add(m);
+  g.position.set(x, 0, z); g.rotation.y = rotY;
+  scene.add(g); mapObjs.push(g);
+  return m;
+}
+// a boom barrier: post at (x0, z), arm reaching to x1. Lifts like a parking gate.
+function tutGate(x0, z, x1) {
+  var L = Math.abs(x1 - x0), dir = x1 > x0 ? 1 : -1;
+  var root = new THREE.Group(); root.position.set(x0, 0, z);
+  var post = mesh(cyl(0.16, 0.2, 1.15, 14), mat(0xe5412d)); post.position.y = 0.58; post.castShadow = true; root.add(post);
+  var cap = mesh(sph(0.2, 12, 8), mat(0xffcc22)); cap.position.y = 1.18; root.add(cap);
+  var foot = mesh(cyl(0.3, 0.34, 0.12, 14), mat(0x2a2d35)); foot.position.y = 0.06; root.add(foot);
+  var pivot = new THREE.Group(); pivot.position.y = 0.95; root.add(pivot);
+  var tx = tutTex('stripe').clone(); tx.needsUpdate = true; tx.repeat.set(L / 1.2, 1); tx.userData = {};
+  var arm = mesh(box(L, 0.16, 0.12), new THREE.MeshLambertMaterial({ map: tx })); arm.position.x = dir * L / 2; arm.castShadow = true; pivot.add(arm);
+  var tip = mesh(cyl(0.1, 0.1, 0.7, 10), mat(0x2a2d35)); tip.position.set(dir * (L - 0.1), -0.4, 0); pivot.add(tip);
+  scene.add(root); mapObjs.push(root);
+  var col = { x: (x0 + x1) / 2, z: z, hw: L / 2 + 0.2, hd: 0.3 };
+  colliders.push(col);
+  return { root: root, pivot: pivot, tip: tip, col: col, dir: dir, open: false, a: 0 };
+}
+function tutGateOpen(i) {
+  var g = TUT.gates[i];
+  if (!g || g.open) return;
+  g.open = true;
+  var ci = colliders.indexOf(g.col); if (ci >= 0) colliders.splice(ci, 1);
+  sfx('buy'); tone && tone(660, 0.12, 'triangle', 0.18, 0.08);
+}
+function tutGatesReset() {
+  TUT.gates.forEach(function(g) {
+    g.open = false; g.a = 0; g.pivot.rotation.z = 0; g.tip.visible = true;
+    if (colliders.indexOf(g.col) < 0) colliders.push(g.col);
+  });
+}
+
+// ── round start / end ──
+function tutBegin() {
+  TUT.phase = 'move'; TUT.moved = 0; TUT.lx = player.position.x; TUT.lz = player.position.z;
+  TUT.orderMade = false; TUT.done = false; TUT.key = ''; TUT.callT = 0; TUT.cookSeen = false;
+  ORDER_EXPIRE = 1e9;
+  tutGatesReset();
+  document.body.classList.add('tut-on');
+  var d = document.getElementById('tutDone'); if (d) d.classList.remove('on');
+  tutUI();
+}
+function tutEnd() {
+  TUT.on = false; TUT.done = false;
+  document.body.classList.remove('tut-on');
+  tutGlow('');
+  ['tutNote', 'tutArrow', 'tutJoy', 'tutCall', 'tutDone'].forEach(function(id) { var e = document.getElementById(id); if (e) e.classList.remove('on'); });
+  curDiff = TUT.prevDiff || 'medium';
+  setMap(MAPS[TUT.prevMap] && TUT.prevMap !== 'tutorial' ? TUT.prevMap : 'kitchen');
+}
+function tutSkip() { tutMark(); quitGame(); }
+function tutExit() { tutMark(); quitGame(); }
+function tutFinish() {
+  if (TUT.done) return;
+  TUT.done = true; tutMark();
+  TUT.hint = ''; tutGlow('');
+  ['tutNote', 'tutArrow', 'tutJoy', 'tutCall'].forEach(function(id) { var e = document.getElementById(id); if (e) e.classList.remove('on'); });
+  if (TUT.ring) TUT.ring.visible = false;
+  setTimeout(function() {
+    if (!TUT.on) return;
+    var el = tutEl('tutDone');
+    el.innerHTML = '<div class="tut-done-card"><div class="tut-badge">Tutorial complete!</div><h3>You are ready to cook</h3>' +
+      '<ul><li>Orders have a timer. Serve them before it runs out.</li><li><b>Throw</b> tosses food onto a grill or a plate from a distance.</li><li>Watch out for wet floors: they are slippery.</li></ul>' +
+      '<button class="menu-btn" onclick="tutExit()">Let\'s cook!</button></div>';
+    el.classList.add('on'); sfx('buy');
+  }, 900);
+}
+
+// ── what to do next (worked out from what is in your hands and on the stations every frame) ──
+function tutKeyName(b) {
+  if (tutTouch()) return 'tap <b>' + (b === 'pick' ? 'Pick up' : b === 'place' ? 'Place' : b === 'serve' ? 'Serve' : 'Throw') + '</b>';
+  return 'press <b>' + (b === 'pick' ? 'E' : b === 'place' || b === 'serve' ? 'F' : 'Q') + '</b>';
+}
+function tutSameSet(a, b) { return a.slice().sort().join(',') === b.slice().sort().join(','); }
+function tutExtra(list, need) {
+  var seen = {};
+  for (var i = 0; i < list.length; i++) { if (need.indexOf(list[i]) < 0 || seen[list[i]]) return true; seen[list[i]] = 1; }
+  return false;
+}
+function tutHint() {
+  var H = heldItem, need = ['Bun', 'Grilled Beef'];
+  var beef = tutStn('beef'), grill = tutStn('grill'), desk = tutStn('desk'), plates = tutStn('plate'), bun = tutStn('bun'), serve = tutStn('serve');
+  var P = function(t, tgt, btn, sub) { return { t: t, tgt: tgt, btn: btn || '', sub: sub || '' }; };
+  if (TUT.phase === 'move') {
+    return P(tutTouch() ? 'Drag the <b>joystick</b> to walk' : 'Walk with <b>W A S D</b> or the <b>arrow keys</b>', TUT_SPOT, 'joy', 'Follow the arrows on the floor.');
+  }
+  if (TUT.phase === 'beef') {
+    if (H && H.name !== 'Beef') return P('Not that one. ' + tutKeyName('throw') + ' to drop it, then grab the beef.', beef, 'throw');
+    return P('Walk to the <b>Beef crate</b> and ' + tutKeyName('pick'), beef, 'pick', 'Crates give you as many ingredients as you need.');
+  }
+  // cooking: one burger with a bun and grilled beef
+  var plate = desk.hasPlate ? desk.plateItems : null;
+  var hasB = !!plate && plate.indexOf('Bun') >= 0, hasG = !!plate && plate.indexOf('Grilled Beef') >= 0;
+  var gReady = !!grill.contents && !grill.processing, gCook = !!grill.contents && grill.processing;
+  if (H) {
+    var isPlate = H.state === 'empty_plate' || H.state === 'plated';
+    if (isPlate) {
+      if (tutSameSet(H.ingredients, need)) return P('Carry the burger to the <b>Serve counter</b> and ' + tutKeyName('serve'), serve, 'place', 'The ticket at the top asks for exactly this.');
+      if (tutExtra(H.ingredients, need)) return P('This plate has something extra. ' + tutKeyName('throw') + ' to drop it, then take a new plate.', null, 'throw');
+      return P('Put the plate on the <b>Prep desk</b>: ' + tutKeyName('place'), desk, 'place', 'Burgers are built on a plate on the prep desk.');
+    }
+    if (H.name === 'Beef' && H.state === 'raw') {
+      if (grill.contents) return P('The grill is busy. Wait for it to finish.', grill, '');
+      return P('Put the beef on the <b>Grill</b>: ' + tutKeyName('place'), grill, 'place', 'Raw beef has to be cooked first.');
+    }
+    if (H.name === 'Grilled Beef') {
+      if (plate && !hasG) return P('Put the cooked beef on the plate: ' + tutKeyName('place'), desk, 'place');
+      return P('You need a plate on the prep desk first. ' + tutKeyName('throw') + ' to drop the beef, then grab a plate.', null, 'throw');
+    }
+    if (H.name === 'Bun') {
+      if (plate && !hasB) return P('Put the bun on the plate: ' + tutKeyName('place'), desk, 'place');
+      return P('You need a plate on the prep desk first. ' + tutKeyName('throw') + ' to drop the bun.', null, 'throw');
+    }
+    return P('This burger doesn\'t need that. ' + tutKeyName('throw') + ' to drop it.', null, 'throw');
+  }
+  if (plate && tutExtra(plate, need)) return P('That plate has something extra. Pick it up (' + tutKeyName('pick') + ') and drop it.', desk, 'pick');
+  if (plate && hasB && hasG) return P('Your burger is ready! Pick up the plate: ' + tutKeyName('pick'), desk, 'pick');
+  if (!grill.contents && !hasG) return P('Get a new beef from the <b>Beef crate</b>', beef, 'pick');
+  if (!plate) return P((gCook ? 'While the beef cooks, grab a <b>Plate</b>: ' : 'Grab a <b>Plate</b>: ') + tutKeyName('pick'), plates, 'pick', gCook ? 'Good chefs never wait around.' : '');
+  if (!hasB) return P('Grab a <b>Bun</b> from the bun crate: ' + tutKeyName('pick'), bun, 'pick');
+  if (gReady && !hasG) return P('The beef is cooked! Take it off the grill: ' + tutKeyName('pick'), grill, 'pick');
+  if (gCook) return P('Almost there: wait for the beef to finish cooking', grill, '', 'The bar above the grill shows how long.');
+  return P('Follow the arrows', null, '');
+}
+
+// ── every frame while the tutorial runs ──
+function tutFrame(dt) {
+  if (!TUT.on || TUT.done || !player) return;
+  var px = player.position.x, pz = player.position.z;
+  TUT.moved += Math.sqrt((px - TUT.lx) * (px - TUT.lx) + (pz - TUT.lz) * (pz - TUT.lz)); TUT.lx = px; TUT.lz = pz;
+  if (TUT.phase === 'move') {
+    var dsp = Math.sqrt((px - TUT_SPOT.x) * (px - TUT_SPOT.x) + (pz - TUT_SPOT.z) * (pz - TUT_SPOT.z));
+    if (dsp < 1.3 || TUT.moved > 5) { TUT.phase = 'beef'; sfx('click'); }
+  }
+  if (TUT.phase === 'beef' && heldItem && heldItem.name === 'Beef') {
+    TUT.phase = 'cook'; tutGateOpen(0);
+    if (!TUT.orderMade) {
+      TUT.orderMade = true;
+      orders.push({ name: 'Simple Burger', emoji: '🍔', need: ['Grilled Beef', 'Bun'], timeLeft: 1e9, id: Date.now() + Math.random() });
+      renderOrders(); sfx('click'); TUT.callT = 7;
+    }
+  }
+  if (TUT.phase === 'cook' && heldItem && (heldItem.state === 'plated') && tutSameSet(heldItem.ingredients, ['Bun', 'Grilled Beef'])) tutGateOpen(1);
+  if (TUT.orderMade && !orders.length) { tutFinish(); return; }
+  // barrier arms swing up
+  TUT.gates.forEach(function(g) {
+    if (!g.open || g.a >= 1) return;
+    g.a = Math.min(1, g.a + dt * 1.6);
+    var e = 1 - Math.pow(1 - g.a, 3);
+    g.pivot.rotation.z = g.dir * e * Math.PI * 0.46; g.tip.visible = g.a < 0.3;
+  });
+  // hint, ring, arrow, glowing button
+  var h = tutHint();
+  var key = h.t + '|' + h.sub;
+  if (key !== TUT.key) {
+    TUT.key = key;
+    var n = tutEl('tutNote');
+    n.innerHTML = '<div class="tut-tag">Tutorial</div><div class="tut-txt">' + h.t + '</div>' + (h.sub ? '<div class="tut-sub">' + h.sub + '</div>' : '') +
+      '<button class="tut-skip" onclick="tutSkip()">Skip</button>';
+    n.classList.remove('pop'); void n.offsetWidth; n.classList.add('on', 'pop');
+  }
+  tutGlow(h.btn === 'joy' ? '' : h.btn);
+  var joy = tutEl('tutJoy');
+  if (h.btn === 'joy' && tutTouch()) {
+    var r = document.getElementById('jsArea').getBoundingClientRect();
+    var cx = r.width ? r.left + r.width / 2 : 110, cy = r.height ? r.top + r.height / 2 : H - 110;
+    joy.style.left = cx + 'px'; joy.style.top = cy + 'px'; joy.classList.add('on');
+  } else joy.classList.remove('on');
+  var tg = h.tgt, arrow = tutEl('tutArrow');
+  if (TUT.ring) {
+    TUT.ring.visible = !!tg;
+    if (tg) {
+      TUT.ring.position.x = tg.x; TUT.ring.position.z = tg.z;
+      var s = 1 + 0.08 * Math.sin(performance.now() * 0.006); TUT.ring.scale.set(s, s, s);
+      TUT.ring.material.color.setHex(tg === TUT_SPOT ? 0x7fe3a0 : 0xffd23a);
+    }
+  }
+  if (tg) {
+    // on screen: bounce above the station; off screen: sit at the edge and point the way
+    var p = w2s(tg.x, tg === TUT_SPOT ? 0.4 : 2.7, tg.z), M = 56;
+    var off = p.x < M || p.x > W - M || p.y < M + 20 || p.y > H - M;
+    var x = Math.max(M, Math.min(W - M, p.x)), y = Math.max(M + 20, Math.min(H - M, p.y));
+    var ang = off ? Math.atan2(p.y - H / 2, p.x - W / 2) * 180 / Math.PI - 90 : 0;
+    // hidden behind the note at the top: point up at the station from below instead
+    var nr = document.getElementById('tutNote').getBoundingClientRect();
+    if (!off && y < nr.bottom + 46 && x > nr.left - 20 && x < nr.right + 20) {
+      var pb = w2s(tg.x, 0, tg.z);
+      y = Math.max(nr.bottom + 50, Math.min(H - M, pb.y + 14)); ang = 180;
+    }
+    arrow.style.left = x + 'px'; arrow.style.top = y + 'px'; arrow.style.transform = 'rotate(' + ang.toFixed(1) + 'deg)'; arrow.classList.add('on');
+  } else arrow.classList.remove('on');
+  // the floor arrows fade in and out like a runway
+  var ph = performance.now() * 0.004;
+  for (var i = 0; i < TUT.chev.length; i++) TUT.chev[i].material.opacity = 0.32 + 0.3 * Math.max(0, Math.sin(ph - i * 0.55));
+  // first ticket: point at it for a few seconds
+  var call = tutEl('tutCall');
+  if (TUT.callT > 0) {
+    TUT.callT -= dt;
+    var op = document.getElementById('orderPanel'), tr = op && op.firstElementChild ? op.firstElementChild.getBoundingClientRect() : null;
+    if (tr && tr.width) { call.style.left = Math.max(8, tr.left) + 'px'; call.style.top = (tr.bottom + 12) + 'px'; }
+    call.innerHTML = 'This is an <b>order ticket</b>.<br>It wants a burger with a bun and grilled beef.';
+    call.classList.add('on');
+  } else call.classList.remove('on');
+}
+function tutEl(id) {
+  var e = document.getElementById(id);
+  if (!e) { e = document.createElement('div'); e.id = id; document.body.appendChild(e); }
+  return e;
+}
+function tutGlow(btn) {
+  var ids = { pick: 'btnPickup', place: 'btnPlace', 'throw': 'btnThrow' };
+  for (var k in ids) { var b = document.getElementById(ids[k]); if (b) b.classList.toggle('tut-glow', k === btn); }
+}
+function tutUI() { TUT.key = ''; }
+
 var DIFFICULTY = {
   easy:   { label:'Easy',   firstOrder:16, gapMin:22, gapMax:30, expire:45, penalty:10, reward:60, cookTime:4.0, maxOrders:2, startInv:30 },
   medium: { label:'Medium', firstOrder:10, gapMin:15, gapMax:20, expire:30, penalty:20, reward:50, cookTime:5.0, maxOrders:3, startInv:20 },
@@ -10102,6 +10471,8 @@ function applySettings() {
 function startGame() {
   if (player && rigFind(pBody) && rigFind(pBody).userData.skin !== SKIN) rebuildPlayerChef();
   if (NET.role === 'guest' && !NET._sync) { openLobby(); return; }
+  if (!TUT.on && curMap === 'tutorial') curMap = 'kitchen';
+  if (!TUT.on && gameState === 'menu' && tutAuto()) { tutStart(); return; }   // v8.10l: a new player's first Play is the tutorial
   initAudio(); startMusic();
   smoothVX = 0; smoothVZ = 0; camFollowX = 0; camFollowZ = 0; cameraShake = 0;
   document.getElementById('screen').style.display = 'none';
@@ -10151,6 +10522,7 @@ function startGame() {
   nearHUD.style.display = 'none';
   netRoundStart();
   applyWetMode();
+  if (TUT.on) tutBegin();
 }
 
 // ──────────────────────────────────────────
@@ -10848,7 +11220,7 @@ function animate(t) {
 
     // First order after the difficulty's opening delay, then one every gap.
     // generateOrder() resets orderTimer and picks the next gap; it also respects maxOrders.
-    if (orderTimer >= nextOrderDelay && orders.length < DIFFICULTY[curDiff].maxOrders) {
+    if (!TUT.on && orderTimer >= nextOrderDelay && orders.length < DIFFICULTY[curDiff].maxOrders) {
       firstOrderSpawned = true;
       generateOrder();
     }
@@ -10869,6 +11241,7 @@ function animate(t) {
     if (ordersChanged) renderOrders();
     // Cheap per-frame timer bar refresh (no DOM rebuild)
     updateOrderBars();
+    if (TUT.on) tutFrame(dt);
 
     // Input
     var mjx = jx, mjy = jy;
