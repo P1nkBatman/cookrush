@@ -515,6 +515,10 @@
   @media (max-height: 420px) { .wm-tut { width: 112px; } .wm-tut .map-thumb { height: 40px; } .wm-tut b { font-size: 13px; } }
   @media (max-width: 700px) { .wm-tut { width: auto; } .wm-tut .map-thumb { display: none; } }
   #screen.ingame { background: rgba(24, 18, 36, 0.55) none !important; }
+  /* v8.10o: no difficulty bar on the tutorial card, no ingredient counts in the tutorial */
+  #worldMap.wm-tutcard .wm-bottom { display: none; }
+  body.tut-on #inventoryHUD { display: none !important; }
+
   /* v8.10b: order tickets in a row along the top */
   body #orderPanel { flex-direction: row; flex-wrap: nowrap; align-items: flex-start; gap: 5px;
     max-width: calc(100% - 190px - var(--sa-l) - var(--sa-r)); }
@@ -10674,8 +10678,10 @@ function wmCardOpen(m) {
   b.classList.toggle('locked', !ok);
   c.classList.remove('left', 'right'); c.classList.add(WM_POS[m] < 50 ? 'right' : 'left');
   c.classList.add('on');
+  document.getElementById('worldMap').classList.toggle('wm-tutcard', m === 'tutorial');
 }
-function wmCardClose() { var c = document.getElementById('wmCard'); if (c) c.classList.remove('on'); wmShown = null; }
+function wmCardClose() { var c = document.getElementById('wmCard'); if (c) c.classList.remove('on'); wmShown = null;
+  var w = document.getElementById('worldMap'); if (w) w.classList.remove('wm-tutcard'); }
 function wmPlay() {
   if (!wmShown) return;
   if (wmShown === 'tutorial') { wmCardClose(); showPage('pgMain'); tutStart(); return; }
@@ -10891,7 +10897,7 @@ function updatePrompt(near, atShop) {
     txt = '<b>Supply shop</b> Press Shop to open';
   } else if (near) {
     if (near.type === 'ingredient') {
-      txt = '<b>' + near.label + '</b> ' + (inventory[near.item] > 0 ? inventory[near.item] + ' left' : 'Empty, restock at the shop');
+      txt = '<b>' + near.label + '</b> ' + (TUT.on ? 'Pick one up' : inventory[near.item] > 0 ? inventory[near.item] + ' left' : 'Empty, restock at the shop');
     } else if (near.type === 'plate') {
       txt = '<b>Plates</b> Pick one up';
     } else if (near.type === 'grill') {
