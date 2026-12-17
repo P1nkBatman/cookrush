@@ -515,6 +515,10 @@
   @media (max-height: 420px) { .wm-tut { width: 112px; } .wm-tut .map-thumb { height: 40px; } .wm-tut b { font-size: 13px; } }
   @media (max-width: 700px) { .wm-tut { width: auto; } .wm-tut .map-thumb { display: none; } }
   #screen.ingame { background: rgba(24, 18, 36, 0.55) none !important; }
+  /* v8.10p: the 3D view always covers the whole screen (iPhone home-screen app) */
+  html { background: #1a2e2e; }
+  #gameCanvas { inset: 0; width: 100vw !important; height: 100% !important; min-height: 100lvh; }
+
   /* v8.10o: no difficulty bar on the tutorial card, no ingredient counts in the tutorial */
   #worldMap.wm-tutcard .wm-bottom { display: none; }
   body.tut-on #inventoryHUD { display: none !important; }
@@ -1260,7 +1264,8 @@
       <div class="menu-page" id="pgAbout">
         <h2>Privacy and credits</h2>
         <div class="about">
-          <p><b>Privacy.</b> CookRush does not collect, store or share any personal data. It has no accounts, no ads, no analytics and no purchases, and it never connects to the internet. Your chef skin and field of view are saved on this device only; other options reset when you close the game.</p>
+          <p><b>Privacy.</b> CookRush has no ads, no analytics and no purchases, and never sells or shares your data. Your progress, chef skin, field of view and language are saved on this device; other options reset when you close the game.</p>
+          <p><b>Friends and online play.</b> So Friends can work, CookRush connects to Google Firebase when it starts and signs in without an email or password. It keeps your random player ID, chef name, skin, level and when you were last online, plus your friends, requests, blocked players and game invites. Friends see your name, skin, level and whether you are online. Playing with a friend connects the two devices directly (Google's STUN service helps them find each other), so each device can see the other's internet address. To remove all of this, open Friends and tap Delete my online data.</p>
           <p><b>Credits.</b> Kitchen models: KayKit Restaurant Bits by Kay Lousberg. 3D engine: three.js (MIT licence). Typefaces: Rubik and Vazirmatn (SIL Open Font Licence). Chef, plant and cover art made with Higgsfield.</p>
         </div>
         <button class="menu-btn plain" onclick="showPage('pgOpts')">Back</button>
@@ -5409,16 +5414,31 @@ var camera = new THREE.OrthographicCamera(
 camera.position.set(18, 18, 18);
 camera.lookAt(0, 0, 0);
 
-window.addEventListener('resize', function() {
-  W = window.innerWidth; H = window.innerHeight;
-  canvas.width = W; canvas.height = H;
-  renderer.setSize(W, H);
+// v8.10p: size from the canvas's real on-screen box (CSS: fixed, full screen). On an iPhone home-screen app
+// window.innerHeight can stay out of date after launch / rotation, which left part of the screen un-drawn.
+function viewSize() {
+  var r = canvas.getBoundingClientRect();
+  var w = Math.round(r.width) || window.innerWidth, h = Math.round(r.height) || window.innerHeight;
+  return [Math.max(w, 1), Math.max(h, 1)];
+}
+function fitView(force) {
+  var v = viewSize();
+  if (!force && v[0] === W && v[1] === H) return;
+  W = v[0]; H = v[1];
+  renderer.setSize(W, H, false);      // false: keep the CSS size (full screen), only the drawing buffer changes
   camera.left   = -VSIZE * (W/H);
   camera.right  =  VSIZE * (W/H);
   camera.top    =  VSIZE;
   camera.bottom = -VSIZE;
   camera.updateProjectionMatrix();
-});
+}
+function fitViewSoon() { fitView(true); [60, 250, 600, 1200].forEach(function(t) { setTimeout(fitView, t); }); }
+window.addEventListener('resize', fitViewSoon);
+window.addEventListener('orientationchange', fitViewSoon);
+window.addEventListener('pageshow', fitViewSoon);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', fitViewSoon);
+setInterval(function() { if (!document.hidden) fitView(); }, 500);
+setTimeout(fitViewSoon, 0);
 
 // ──────────────────────────────────────────
 //  LIGHTING
@@ -5562,6 +5582,20 @@ function makePlateMesh(ingredients) {
     if (hasLettuce)  layer('food_ingredient_lettuce_slice', 0.07, 0.03);
     layer('food_ingredient_bun_top', 0.31);
     g.add(stack);
+  } else if (hasBun && (hasLettuce || hasTomato) && KAYMODELS['food_ingredient_bun_bottom']) {
+    // v8.10p: bun + toppings, no beef yet: open bun (bottom with slices, top bun beside it)
+    var ob = new THREE.Group(); ob.position.y = 0.10; ob.scale.setScalar(0.66);
+    var obY = 0.18;
+    function obPut(key, x, y, z, ry) { var l = kay(key); if (!l) return null; l.position.set(x, y, z); l.rotation.y = ry || 0; ob.add(l); return l; }
+    obPut('food_ingredient_bun_bottom', -0.3, 0, -0.04);
+    if (hasTomato)  { obPut('food_ingredient_tomato_slice', -0.3, obY, -0.04, 0.4); obY += 0.09; }
+    if (hasLettuce) { obPut('food_ingredient_lettuce_slice', -0.3, obY + 0.02, -0.04, 1.1); }
+    obPut('food_ingredient_bun_top', 0.4, 0, 0.1);
+    g.add(ob);
+    for (var oi = 0; oi < ings.length; oi++) {          // anything else (pasta etc.) still goes on as before
+      if (ings[oi] === 'Bun' || ings[oi] === 'Lettuce' || ings[oi] === 'Tomato') continue;
+      var om = makeFoodMesh(ings[oi]); om.scale.setScalar(0.6); om.position.set(0.1, 0.5, -0.1); g.add(om);
+    }
   } else {
     // Loose ingredients piled on the plate
     for (var ii = 0; ii < ings.length; ii++) {
@@ -6330,6 +6364,39 @@ function buildMap() {
   window._kayBuilt = K;
   window._builtMap = curMap;
   window._plantBuilt = Object.keys(HFMODELS).length;
+  shadowProxies();
+}
+// v8.10p: a heavy model (more than SPX_MIN triangles) stops drawing into the sun shadow; an invisible box (or ball,
+// for round things) of the same size casts its shadow instead. colorWrite/depthWrite off = costs nothing on screen.
+var SPX_MIN = 6000, SPX_MAT = null, SPX_BOX = null, SPX_BALL = null, SPX_NAMES = null;
+var SPX_ROUND = /pumpkin|ghost|tree|plant|lettuce|tomato|bun|let|tom|barrel|bush|palm/i;
+function shadowProxies() {
+  if (!SPX_MAT) {
+    SPX_MAT = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+    SPX_BOX = new THREE.BoxGeometry(1, 1, 1); SPX_BOX.translate(0, 0.5, 0);
+    SPX_BALL = new THREE.SphereGeometry(0.5, 10, 7); SPX_BALL.translate(0, 0.5, 0);
+  }
+  if (!SPX_NAMES || SPX_NAMES.n !== Object.keys(HFMODELS).length) {
+    SPX_NAMES = { n: Object.keys(HFMODELS).length, m: {} };
+    for (var k in HFMODELS) { var o = HFMODELS[k]; if (o && o.traverse) o.traverse(function(c) { if (c.geometry) SPX_NAMES.m[c.geometry.uuid] = k; }); }
+  }
+  sun.shadow.camera.layers.enable(1);
+  var heavy = [];
+  scene.traverse(function(o) {
+    if (!o.isMesh || !o.castShadow || o.userData.spx || o.isInstancedMesh || o.material === SPX_MAT) return;
+    var g = o.geometry; if (!g || !g.attributes || !g.attributes.position) return;
+    var tris = (g.index ? g.index.count : g.attributes.position.count) / 3;
+    if (tris > SPX_MIN) heavy.push(o);
+  });
+  heavy.forEach(function(o) {
+    var g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+    var bb = g.boundingBox, round = SPX_ROUND.test(SPX_NAMES.m[g.uuid] || '');
+    var p = new THREE.Mesh(round ? SPX_BALL : SPX_BOX, SPX_MAT);
+    p.scale.set(Math.max(bb.max.x - bb.min.x, 0.01) * (round ? 0.92 : 0.96), Math.max(bb.max.y - bb.min.y, 0.01) * 0.98, Math.max(bb.max.z - bb.min.z, 0.01) * (round ? 0.92 : 0.96));
+    p.position.set((bb.min.x + bb.max.x) / 2, bb.min.y, (bb.min.z + bb.max.z) / 2);
+    p.castShadow = true; p.receiveShadow = false; p.userData.spx = true; p.layers.set(1);   // layer 1: only the shadow camera sees it
+    o.add(p); o.castShadow = false; o.userData.spx = true;
+  });
 }
 
 // ──────────────────────────────────────────
@@ -10387,8 +10454,11 @@ var FA = {
   'Lower zooms in on the chef, higher shows more of the kitchen.': 'کمتر روی سرآشپز زوم می‌کند، بیشتر قسمت بیشتری از آشپزخانه را نشان می‌دهد.',
   'Sound': 'صدا', 'Music': 'موسیقی', 'Sound effects': 'جلوه‌های صوتی', 'Privacy and credits': 'حریم خصوصی و سازندگان',
   'Privacy.': 'حریم خصوصی.', 'Credits.': 'سازندگان.',
-  'CookRush does not collect, store or share any personal data. It has no accounts, no ads, no analytics and no purchases, and it never connects to the internet. Your chef skin and field of view are saved on this device only; other options reset when you close the game.':
-    'CookRush هیچ داده‌ی شخصی‌ای جمع نمی‌کند، ذخیره نمی‌کند و با کسی به اشتراک نمی‌گذارد. حساب کاربری، تبلیغات، آمارگیری و خرید ندارد و هرگز به اینترنت وصل نمی‌شود. اسکین سرآشپز و میدان دید فقط روی همین دستگاه ذخیره می‌شوند؛ بقیه‌ی تنظیمات با بستن بازی به حالت اول برمی‌گردند.',
+  'CookRush has no ads, no analytics and no purchases, and never sells or shares your data. Your progress, chef skin, field of view and language are saved on this device; other options reset when you close the game.':
+    'CookRush تبلیغات، آمارگیری و خرید ندارد و داده‌های تو را هرگز نمی‌فروشد و با کسی به اشتراک نمی‌گذارد. پیشرفت بازی، اسکین سرآشپز، میدان دید و زبان روی همین دستگاه ذخیره می‌شوند؛ بقیه‌ی تنظیمات با بستن بازی به حالت اول برمی‌گردند.',
+  "So Friends can work, CookRush connects to Google Firebase when it starts and signs in without an email or password. It keeps your random player ID, chef name, skin, level and when you were last online, plus your friends, requests, blocked players and game invites. Friends see your name, skin, level and whether you are online. Playing with a friend connects the two devices directly (Google's STUN service helps them find each other), so each device can see the other's internet address. To remove all of this, open Friends and tap Delete my online data.":
+    'برای اینکه بخش دوستان کار کند، CookRush هنگام شروع به Google Firebase وصل می‌شود و بدون ایمیل یا رمز عبور وارد می‌شود. شناسه‌ی تصادفی بازیکن، نام سرآشپز، اسکین، سطح و آخرین زمان آنلاین بودنت، و همچنین دوستان، درخواست‌ها، بازیکنان مسدودشده و دعوت‌های بازی ذخیره می‌شوند. دوستانت نام، اسکین، سطح و آنلاین بودنت را می‌بینند. بازی با دوست دو دستگاه را مستقیم به هم وصل می‌کند (سرویس STUN گوگل کمک می‌کند همدیگر را پیدا کنند)، پس هر دستگاه آدرس اینترنتی دستگاه دیگر را می‌بیند. برای پاک کردن همه‌ی این‌ها، «دوستان» را باز کن و «حذف داده‌های آنلاین من» را بزن.',
+  'Friends and online play.': 'دوستان و بازی آنلاین.',
   'Kitchen models: KayKit Restaurant Bits by Kay Lousberg. 3D engine: three.js (MIT licence). Typefaces: Rubik and Vazirmatn (SIL Open Font Licence). Chef, plant and cover art made with Higgsfield.':
     'مدل‌های آشپزخانه: KayKit Restaurant Bits ساخته‌ی Kay Lousberg. موتور سه‌بعدی: three.js با مجوز MIT. فونت‌ها: Rubik و Vazirmatn با مجوز SIL Open Font. طرح سرآشپز، گیاه و تصویر جلد با Higgsfield ساخته شده‌اند.',
   // in game
@@ -10989,7 +11059,7 @@ function adaptQuality(dt) {
     AQ.check = { avg: avg, pr: AQ.pr }; AQ.raised = false;
   } else if (avg < 1 / 58 && AQ.pr < maxPr) { np = Math.min(maxPr, AQ.pr + 0.25); AQ.raised = true; }
   if (np !== AQ.pr) setPR(np);
-  function setPR(v) { AQ.pr = v; renderer.setPixelRatio(v); renderer.setSize(W, H); AQ.cool = 4; }
+  function setPR(v) { AQ.pr = v; renderer.setPixelRatio(v); renderer.setSize(W, H, false); AQ.cool = 4; }
 }
 var SPEED = 6.5;
 
@@ -11792,8 +11862,18 @@ function animate(t) {
     // Thrown items
     for (var tri = thrownItems.length-1; tri >= 0; tri--) {
       var t2 = thrownItems[tri];
-      t2.mesh.position.x += t2.vx*FS; t2.mesh.position.y += t2.vy*FS; t2.mesh.position.z += t2.vz*FS;
-      t2.vy -= 0.018*FS; t2.life -= FS;
+      // v8.10p: fixed 60 Hz steps, so a throw lands in the same spot at any frame rate; drawn between steps
+      var tp2 = t2.mesh.position;
+      if (t2.sx === undefined) { t2.sx = t2.ox = tp2.x; t2.sy = t2.oy = tp2.y; t2.sz = t2.oz = tp2.z; t2.acc = 0; }
+      t2.acc += FS;
+      var tLand = false;
+      while (t2.acc >= 1 && !tLand) {
+        t2.acc -= 1; t2.ox = t2.sx; t2.oy = t2.sy; t2.oz = t2.sz;
+        t2.sx += t2.vx; t2.sy += t2.vy; t2.sz += t2.vz; t2.vy -= 0.018; t2.life -= 1;
+        if (t2.sy < 0.05) tLand = true;
+      }
+      var tf = tLand ? 1 : Math.min(t2.acc, 1);
+      tp2.set(t2.ox + (t2.sx - t2.ox) * tf, t2.oy + (t2.sy - t2.oy) * tf, t2.oz + (t2.sz - t2.oz) * tf);
       t2.mesh.rotation.x += t2.spin*0.06*FS; t2.mesh.rotation.z += t2.spin*0.04*FS;
       if (t2.mesh.position.y < 0.05) {
         var landX = t2.mesh.position.x, landZ = t2.mesh.position.z;
@@ -11868,7 +11948,7 @@ function animate(t) {
           if (bt) {
             var BT = 24; t2.bounced = true;
             t2.vx = (bt.x - landX) / BT; t2.vz = (bt.z - landZ) / BT; t2.vy = 0.018 * BT / 2;
-            t2.mesh.position.y = 0.06; t2.life = 80; sfx('toss');
+            t2.mesh.position.y = 0.06; t2.sx = undefined; t2.life = 80; sfx('toss');
             spawnParticles(new THREE.Vector3(landX, 0.3, landZ), 0xffffff, 6);
             continue;
           }
