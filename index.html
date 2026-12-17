@@ -436,6 +436,15 @@
     .fr-ava, .fr-ava .skin-thumb { width: 36px; height: 36px; flex-basis: 36px; }
   }
   @media (max-aspect-ratio: 1/1) { .fr-wrap { flex-direction: column; } .fr-me { flex: 0 0 auto; } }
+  /* v8.10k online play: invite card + Play button */
+  #olInv { position: fixed; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translate(-50%, -160%); visibility: hidden; z-index: 9999;
+           display: flex; align-items: center; gap: 8px; background: #fff7d6; color: var(--ink); border: 3px solid var(--ink); border-radius: 14px;
+           box-shadow: 0 4px 0 var(--ink); padding: 8px 10px; font-size: 15px; max-width: calc(100vw - 20px); transition: transform .25s, visibility .25s; }
+  #olInv.on { transform: translate(-50%, 0); visibility: visible; }
+  #olInv .skin-thumb { display: block; width: 38px; height: 38px; flex: none; border-radius: 9px; border: 2px solid var(--ink); }
+  #olInv .ol-txt { line-height: 1.2; }
+  #olInv .fr-btn { flex: none; }
+  .fr-btn.fr-play { background: #5fd35a; }
   /* v8.10b: order tickets in a row along the top */
   body #orderPanel { flex-direction: row; flex-wrap: nowrap; align-items: flex-start; gap: 5px;
     max-width: calc(100% - 190px - var(--sa-l) - var(--sa-r)); }
@@ -9527,6 +9536,16 @@ var FRB = {
     return b.commit();
   },
   block: function(me, other) { return this.doc('players/' + me + '/blocked/' + other).set({ at: this.FV.serverTimestamp() }); },
+  // v8.10k online play invites
+  invite: function(from, to, me) { return this.doc('invites/' + from + '_' + to).set({ from: from, to: to, name: me.name, skin: me.skin, state: 'open', at: this.FV.serverTimestamp() }); },
+  inviteSet: function(id, o) { return this.doc('invites/' + id).update(o); },
+  inviteDel: function(id) { return this.doc('invites/' + id).delete(); },
+  watchInvite: function(id, cb) { return this.doc('invites/' + id).onSnapshot(function(d) { cb(d.exists ? d.data() : null); }, function() { cb(null); }); },
+  watchInvites: function(me, cb, onErr) {
+    return this.db.collection('invites').where('to', '==', me).onSnapshot(function(q) {
+      cb(q.docs.map(function(d) { var x = d.data(); x.id = d.id; return x; }));
+    }, onErr);
+  },
   watch: function(me, onF, onIn, onOut, onErr) {
     var u = [
       this.db.collection('players/' + me + '/friends').onSnapshot(function(q) { onF(q.docs.map(function(d) { return d.id; })); }, onErr),
@@ -9569,6 +9588,8 @@ function frStart() {
       function(l) { FR.reqIn = l; frProfiles(); },
       function(l) { FR.reqOut = l; frProfiles(); },
       function(e) { frSay('Lost the connection to the friends server.', true); });
+    if (FR.unInv) { FR.unInv(); FR.unInv = null; }
+    if (FR.be.watchInvites) FR.unInv = FR.be.watchInvites(FR.uid, olInvites, function() {});
     frUI();
   }).catch(function(e) {
     FR.state = 'error'; frUI();
@@ -9648,6 +9669,7 @@ function frDeleteAsk() {
   if (FR.state !== 'ready' || !frSure('del')) return;
   FR.busy = true; frSay('Deleting your online data…');
   if (FR.unwatch) { FR.unwatch(); FR.unwatch = null; }
+  if (FR.unInv) { FR.unInv(); FR.unInv = null; } olInvites([]);
   FR.be.deleteAll(FR.uid, FR.code, FR.friends, FR.reqIn, FR.reqOut).then(function() {
     FR.busy = false; FR.state = 'deleted'; FR.uid = ''; FR.code = ''; FR.friends = []; FR.reqIn = []; FR.reqOut = []; FR.prof = {};
     frSay('Your player ID, friends and requests were deleted. A new ID is made next time you open Friends.');
@@ -9676,7 +9698,8 @@ function frRow(u, kind) {
   var p = FR.prof[u], name = p ? (p.gone ? 'Player left' : p.name) : '…', on = frOnline(p);
   var sub = !p ? '' : p.gone ? 'Deleted their account' : 'Level ' + (p.lv || 1) + ' · ' + (on ? '<b class="fr-on">Online</b>' : 'Offline');
   var btns = '';
-  if (kind === 'friends') btns = '<button class="fr-btn small' + (FR.sure === 'rm' + u ? ' warn' : '') + '" onclick="frRemove(\'' + u + '\')">' + (FR.sure === 'rm' + u ? 'Sure?' : 'Remove') + '</button>';
+  if (kind === 'friends' && on && olCan() && NET.role === 'solo' && OL.st === 'idle') btns += '<button class="fr-btn small yellow fr-play" onclick="olInviteFriend(\'' + u + '\')">Play</button>';
+  if (kind === 'friends') btns += '<button class="fr-btn small' + (FR.sure === 'rm' + u ? ' warn' : '') + '" onclick="frRemove(\'' + u + '\')">' + (FR.sure === 'rm' + u ? 'Sure?' : 'Remove') + '</button>';
   if (kind === 'in') btns = '<button class="fr-btn small yellow" onclick="frAccept(\'' + u + '\')">Accept</button><button class="fr-btn small" onclick="frDecline(\'' + u + '\')">Decline</button>';
   if (kind === 'out') btns = '<button class="fr-btn small" onclick="frCancel(\'' + u + '\')">Cancel</button>';
   if (kind !== 'out') btns += '<button class="fr-btn small ghost' + (FR.sure === 'bl' + u ? ' warn' : '') + '" onclick="frBlock(\'' + u + '\')">' + (FR.sure === 'bl' + u ? 'Block?' : 'Block') + '</button>';
@@ -9719,6 +9742,182 @@ function frOpen() {
   frUI();
 }
 setTimeout(frStart, 1500);
+
+// ══════════════════════════════════════════
+//  v8.10k ONLINE CO-OP WITH FRIENDS
+//  Friends page: "Play" next to an online friend sends an invite (Firestore invites/{hostUid_guestUid}).
+//  The friend gets a card: Join / Not now. On Join the two games connect straight to each other with WebRTC
+//  (the handshake travels through the invite document), then the normal co-op code takes over:
+//  the host picks map + difficulty and presses Play, the guest follows (same as the local Wi-Fi lobby).
+//  Two data channels: "rel" (ordered, for hello/actions) and "fast" (unordered, no resend, for snapshots/stick/ping).
+//  No relay (TURN) server yet: a few mobile networks block direct connections (see the to-do list).
+// ══════════════════════════════════════════
+var OL = { st: 'idle', role: '', id: '', other: '', otherName: '', pc: null, ch: {}, unDoc: null, timer: 0, inbox: [], raw: [], seen: {}, no: {}, gotOffer: false, gotAnswer: false };
+var OL_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+
+function olCan() { return FR.state === 'ready' && !!FR.be.invite && !!window.RTCPeerConnection; }
+function olTimer(ms, msg) { clearTimeout(OL.timer); OL.timer = setTimeout(function() { if (OL.st === 'wait' || OL.st === 'connecting') olFail(msg); }, ms); }
+
+// ── host: invite a friend ──
+function olInviteFriend(u) {
+  if (!olCan() || NET.role !== 'solo' || OL.st !== 'idle') return;
+  OL.st = 'wait'; OL.role = 'host'; OL.other = u; OL.id = FR.uid + '_' + u; OL.gotAnswer = false;
+  OL.otherName = (FR.prof[u] && FR.prof[u].name) || 'your friend';
+  LOBBY.state = 'ol-wait'; LOBBY.msg = ''; lobbyRender(); showPage('pgLobby');
+  FR.be.invite(FR.uid, u, frMe()).then(function() {
+    if (OL.st !== 'wait') return;
+    OL.unDoc = FR.be.watchInvite(OL.id, olHostDoc);
+  }, function() { olFail('Could not send the invite. Check the internet and try again.'); });
+  olTimer(60000, OL.otherName + ' did not answer. Try again later.');
+}
+function olHostDoc(d) {
+  if (OL.role !== 'host') return;
+  // gone before the friend answered = they tapped Not now (after the answer the doc is deleted on purpose)
+  if (!d) { if ((OL.st === 'wait' || OL.st === 'connecting') && !OL.gotAnswer) olFail(OL.otherName + " can't play right now."); return; }
+  if (d.state === 'join' && OL.st === 'wait') {
+    OL.st = 'connecting'; LOBBY.state = 'ol-connecting'; lobbyRender();
+    olTimer(25000, "Couldn't connect to " + OL.otherName + '. Try again, or put both devices on Wi-Fi.');
+    olMakePeer(true).then(function(offer) {
+      return FR.be.inviteSet(OL.id, { state: 'offer', offer: JSON.stringify(offer) });
+    }).catch(function() { olFail("Couldn't start the connection. Try again."); });
+  }
+  if (d.state === 'answer' && d.answer && OL.st === 'connecting' && OL.pc && !OL.gotAnswer) {
+    OL.gotAnswer = true;
+    OL.pc.setRemoteDescription(JSON.parse(d.answer)).catch(function() { olFail("Couldn't connect. Try again."); });
+  }
+}
+
+// ── guest: invites to me ──
+// an invite shows for 2 minutes from when this device first saw it (phone clocks can be a little off)
+function olKey(x) { return x.id + '|' + (x.at && x.at.toMillis ? x.at.toMillis() : 0); }
+function olInvites(list) {
+  var now = Date.now();
+  OL.raw = list;
+  OL.inbox = list.filter(function(x) {
+    if (x.state !== 'open' || OL.no[olKey(x)]) return false;
+    var t = x.at && x.at.toMillis ? x.at.toMillis() : 0;
+    if (t && Math.abs(now - t) > 600000) return false;          // left over from long ago
+    var k = olKey(x); if (!OL.seen[k]) OL.seen[k] = now;
+    return now - OL.seen[k] < 120000;
+  });
+  olInviteUI();
+}
+function olJoin(id) {
+  var inv = null;
+  OL.inbox.forEach(function(x) { if (x.id === id) inv = x; });
+  if (!inv || !olCan() || NET.role !== 'solo' || OL.st !== 'idle') return;
+  OL.no[olKey(inv)] = 1;
+  OL.st = 'connecting'; OL.role = 'guest'; OL.id = id; OL.other = inv.from; OL.otherName = inv.name || 'Your friend'; OL.gotOffer = false;
+  OL.inbox = OL.inbox.filter(function(x) { return x.id !== id; }); olInviteUI();
+  LOBBY.state = 'ol-connecting'; LOBBY.msg = ''; lobbyRender(); showPage('pgLobby');
+  OL.unDoc = FR.be.watchInvite(id, olGuestDoc);
+  FR.be.inviteSet(id, { state: 'join' }).catch(function() { olFail('That invite is gone. Ask your friend to invite you again.'); });
+  olTimer(30000, "Couldn't connect to " + OL.otherName + '. Try again, or put both devices on Wi-Fi.');
+  sfx('click');
+}
+function olGuestDoc(d) {
+  if (OL.role !== 'guest') return;
+  if (!d) { if (OL.st === 'connecting' && !OL.gotOffer) olFail('The invite was cancelled.'); return; }
+  if (d.state === 'offer' && d.offer && !OL.gotOffer && OL.st === 'connecting') {
+    OL.gotOffer = true;
+    olMakePeer(false, JSON.parse(d.offer)).then(function(ans) {
+      return FR.be.inviteSet(OL.id, { state: 'answer', answer: JSON.stringify(ans) });
+    }).catch(function() { olFail("Couldn't connect. Try again."); });
+  }
+}
+function olDecline(id) {
+  OL.inbox.forEach(function(x) { if (x.id === id) OL.no[olKey(x)] = 1; });
+  OL.inbox = OL.inbox.filter(function(x) { return x.id !== id; }); olInviteUI();
+  FR.be.inviteDel(id).catch(function() {});
+}
+
+// ── WebRTC ──
+function olMakePeer(isHost, offer) {
+  var pc = OL.pc = new RTCPeerConnection({ iceServers: OL_ICE });
+  OL.ch = {};
+  var wire = function(ch) {
+    OL.ch[ch.label] = ch;
+    ch.onmessage = function(e) { if (NET.role !== 'solo' && typeof e.data === 'string') NET.inbox.push(e.data); };
+    ch.onopen = olChOpen;
+    ch.onclose = function() { if (OL.pc === pc) olLost(); };
+  };
+  if (isHost) { wire(pc.createDataChannel('rel', { ordered: true })); wire(pc.createDataChannel('fast', { ordered: false, maxRetransmits: 0 })); }
+  else pc.ondatachannel = function(e) { wire(e.channel); };
+  var bad = function() { var s = pc.connectionState || pc.iceConnectionState; if ((s === 'failed' || s === 'closed') && OL.pc === pc) olLost(); };
+  pc.onconnectionstatechange = bad; pc.oniceconnectionstatechange = bad;
+  var p = isHost
+    ? pc.createOffer().then(function(o) { return pc.setLocalDescription(o); })
+    : pc.setRemoteDescription(offer).then(function() { return pc.createAnswer(); }).then(function(a) { return pc.setLocalDescription(a); });
+  return p.then(function() { return olGathered(pc); }).then(function() { return { type: pc.localDescription.type, sdp: pc.localDescription.sdp }; });
+}
+// wait until the network addresses are known (or 3 s), so one message carries everything
+function olGathered(pc) {
+  return new Promise(function(ok) {
+    if (pc.iceGatheringState === 'complete') return ok();
+    var t = setTimeout(ok, 3000);
+    pc.addEventListener('icegatheringstatechange', function() { if (pc.iceGatheringState === 'complete') { clearTimeout(t); ok(); } });
+  });
+}
+function olChOpen() {
+  var r = OL.ch.rel, f = OL.ch.fast;
+  if (!r || !f || r.readyState !== 'open' || f.readyState !== 'open' || OL.st === 'on') return;
+  OL.st = 'on'; clearTimeout(OL.timer);
+  if (OL.unDoc) { OL.unDoc(); OL.unDoc = null; }
+  if (OL.role === 'host') FR.be.inviteDel(OL.id).catch(function() {});
+  var tx = {
+    rtc: true,
+    // snapshots, stick input and pings may be dropped (a newer one follows); everything else must arrive
+    send: function(str) { var ch = /"t":"(snap|in|ping)"/.test(str) ? OL.ch.fast : OL.ch.rel; if (ch && ch.readyState === 'open') ch.send(str); },
+    close: function() { olClose(); }
+  };
+  window.coopEvent({ type: 'connected', role: OL.role, name: OL.otherName });
+  NET.tx = tx; NET.lastRx = performance.now();
+  if (OL.role === 'guest') showPage('pgLobby');
+}
+// connection dropped after it was up, or failed while connecting
+function olLost() {
+  if (OL.st === 'on') { olClose(); window.coopEvent({ type: 'disconnected' }); }
+  else if (OL.st === 'connecting') olFail("Couldn't connect to " + OL.otherName + '. Try again, or put both devices on Wi-Fi.');
+}
+function olClose() {
+  var pc = OL.pc; OL.pc = null;
+  for (var k in OL.ch) { try { OL.ch[k].close(); } catch (e) {} }
+  OL.ch = {};
+  if (pc) { try { pc.close(); } catch (e) {} }
+  if (OL.unDoc) { OL.unDoc(); OL.unDoc = null; }
+  clearTimeout(OL.timer);
+  OL.st = 'idle'; OL.role = '';
+}
+function olFail(msg) {
+  var id = OL.id, wasOn = OL.st !== 'idle';
+  olClose();
+  if (wasOn && id && FR.be && FR.be.inviteDel) FR.be.inviteDel(id).catch(function() {});
+  LOBBY.state = 'ol-fail'; LOBBY.msg = msg; lobbyRender();
+}
+// Back / Leave on the lobby page while still waiting or connecting
+function olCancel() {
+  if (OL.st === 'wait' || OL.st === 'connecting') {
+    var id = OL.id; olClose();
+    if (id && FR.be && FR.be.inviteDel) FR.be.inviteDel(id).catch(function() {});
+  }
+}
+
+// ── invite card (menus only, while not already playing with someone) ──
+function olInviteUI() {
+  var el = document.getElementById('olInv');
+  var inv = OL.inbox.length && OL.st === 'idle' && NET.role === 'solo' && gameState === 'menu' && menuPage() !== 'pgTitle' ? OL.inbox[0] : null;
+  if (!inv) { if (el) el.classList.remove('on'); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'olInv'; document.body.appendChild(el); }
+  var sk = SKIN_NAMES[inv.skin] ? inv.skin : 'male';
+  var key = inv.id + '|' + inv.name + '|' + sk;
+  if (el.getAttribute('data-k') !== key) {
+    el.setAttribute('data-k', key);
+    el.innerHTML = '<span class="skin-thumb ' + sk + '"></span><span class="ol-txt"><b>' + frEsc(inv.name || 'A friend') + '</b> wants to cook with you!</span>' +
+      '<button class="fr-btn small yellow" onclick="olJoin(\'' + inv.id + '\')">Join</button><button class="fr-btn small" onclick="olDecline(\'' + inv.id + '\')">Not now</button>';
+  }
+  el.classList.add('on');
+}
+setInterval(function() { if (OL.raw.length) olInvites(OL.raw); else if (OL.inbox.length) { OL.inbox = []; olInviteUI(); } }, 1000);   // expires old invites, shows the card again back in the menu
 
 var DIFFICULTY = {
   easy:   { label:'Easy',   firstOrder:16, gapMin:22, gapMax:30, expire:45, penalty:10, reward:60, cookTime:4.0, maxOrders:2, startInv:30 },
@@ -10527,7 +10726,7 @@ function lobbyBrowse() {
   setTimeout(function() { if (LOBBY.state === 'browsing') lobbyRender(); }, 10500);   // show the permission hint if nothing turned up
 }
 function lobbyJoin(id, code) { LOBBY.state = 'joining'; LOBBY.code = code; lobbySend({ cmd: 'join', id: id }); lobbyRender(); }
-function lobbyCancel() { coopEndSession(true); showPage('pgMain'); }
+function lobbyCancel() { var fr = OL.st === 'wait' || OL.st === 'connecting' || LOBBY.state.indexOf('ol-') === 0; olCancel(); coopEndSession(true); showPage(fr ? 'pgFriends' : 'pgMain'); }
 
 // Switch this phone into co-op as host or guest
 function coopBecome(role) {
@@ -10538,6 +10737,7 @@ function coopBecome(role) {
 }
 // Back to solo (friend left, or this player left)
 function coopEndSession(tellApp) {
+  if (NET.tx && NET.tx.rtc) olClose();
   if (tellApp) lobbySend({ cmd: 'leave' });
   var wasGuest = NET.role === 'guest';
   if (NET.role !== 'solo' && gameState !== 'menu') { NET._auto = true; quitGame(); NET._auto = false; }
@@ -10616,9 +10816,16 @@ function lobbyRender() {
     h = '<div class="lob-code ok">Connected</div><p class="lob-wait"><i class="lob-dot"></i>Waiting for the host to start</p>';
   } else if (st === 'host-ready') {
     h = '<div class="lob-code ok">Friend joined</div><button class="menu-btn" onclick="showPage(\'pgMain\')">Pick map and play</button>';
+  } else if (st === 'ol-wait') {
+    h = '<p class="lob-hint">Invite sent to</p><div class="lob-code">' + lobbyEsc(OL.otherName) + '</div><p class="lob-wait"><i class="lob-dot"></i>Waiting for them to tap Join</p>';
+  } else if (st === 'ol-connecting') {
+    h = '<div class="lob-code">' + lobbyEsc(OL.otherName) + '</div><p class="lob-wait"><i class="lob-dot"></i>Connecting</p>';
+  } else if (st === 'ol-fail') {
+    h = '<div class="lob-code">' + lobbyEsc(OL.otherName || 'Friend') + '</div>';
   }
+  if (st === 'idle' && !on) h = '<p class="lob-hint">Open Friends and tap Play next to a friend who is online.</p><button class="menu-btn" onclick="showPage(\'pgFriends\')">Friends</button>';
   if (LOBBY.msg) h += '<p class="lob-msg">' + lobbyEsc(LOBBY.msg) + '</p>';
-  h += '<button class="menu-btn quiet" onclick="lobbyCancel()">' + (st === 'idle' ? 'Back' : 'Leave') + '</button>';
+  h += '<button class="menu-btn quiet" onclick="lobbyCancel()">' + (st === 'idle' || st === 'ol-fail' ? 'Back' : 'Leave') + '</button>';
   el.innerHTML = h;
 }
 function openLobby() { if (LOBBY.state === 'idle') LOBBY.msg = ''; lobbyRender(); showPage('pgLobby'); }
